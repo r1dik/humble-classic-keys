@@ -232,6 +232,7 @@
     .empty{padding:40px;text-align:center;color:#8a8e96}
     .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#26282e;color:#fff;padding:10px 16px;border-radius:4px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
     .toast.show{opacity:1}
+    .artnote{background:#fff7e6;border:1px solid #f0d49b;color:#7a5200;border-radius:3px;padding:9px 12px;font-size:13px;margin:-6px 0 16px}
     .counts{margin-left:auto;font-size:12px;color:#6e737c}
   `;
   document.head.appendChild(style);
@@ -251,6 +252,7 @@
     <div class="wrap">
       <h1>Keys &amp; Entitlements</h1>
       <div class="sub" id="summary">Loading your library…</div>
+      <div class="artnote" id="artnote" hidden></div>
       <div class="panel">
         <div class="controls">
           <input type="search" id="q" placeholder="Search by game or bundle name" autocomplete="off">
@@ -379,6 +381,17 @@
       if (el.dataset.art === title) { el.removeAttribute("data-art"); applyArt(el, e.data.result); }
     });
   });
+  // Tell the user when pictures can't load (permission off / helper not running)
+  let ponged = false;
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || !e.data || e.data.hck !== "art-pong") return;
+    ponged = true;
+    if (!e.data.steam) showArtNote("Game pictures are turned off: open <b>about:addons → Humble Classic Keys → Permissions</b>, allow <b>store.steampowered.com</b>, then reload this page.");
+  });
+  function showArtNote(html) { const n = document.getElementById("artnote"); if (n) { n.innerHTML = html; n.hidden = false; } }
+  setTimeout(() => window.postMessage({ hck: "art-ping" }, location.origin), 0);
+  setTimeout(() => { if (!ponged) showArtNote("The picture helper didn't start — reload this page to get game pictures."); }, 4000);
+
   const requested = new Set();
   const artObserver = new IntersectionObserver((entries) => {
     for (const en of entries) {

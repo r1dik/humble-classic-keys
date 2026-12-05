@@ -88,4 +88,6 @@ async function lookup(title) {
 
 browser.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === "hck-art" && typeof msg.title === "string") return lookup(msg.title);
+  if (msg && msg.type === "hck-status")
+    return browser.permissions.contains({ origins: ["https://store.steampowered.com/*"] }).then((ok) => ({ steam: ok }));
 });
