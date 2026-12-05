@@ -1,7 +1,18 @@
 {
   "addons": {
     "humble-classic-keys@local": {
-      "updates": []
+      "updates": [
+        {
+          "version": "1.1.0",
+          "update_link": "https://r1dik.github.io/humble-classic-keys/releases/humble-classic-keys-1.1.0.xpi",
+          "update_hash": "sha256:55d47253dd05c7a1cf06e82cd1d9bd969f8633ae0b5b924f1ad5199300709727",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "140.0"
+            }
+          }
+        }
+      ]
     }
   }
 }
