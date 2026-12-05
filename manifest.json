@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Humble Classic Keys",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Brings back the old-style Humble Bundle keys page: one long list with game art, hide-redeemed filter, working search, reveal/copy/redeem buttons.",
   "icons": {
     "48": "icons/icon48.png",
