@@ -4,6 +4,9 @@ Firefox extension that replaces Humble Bundle's new library page with an old-sty
 one list, hide redeemed/expired, working search, platform filter, Reveal → Copy → Redeem on Steam/GOG,
 expiry warnings, CSV export, and game art looked up on Steam.
 
+Also restores Humble Choice pages at /membership/home: every month in a sidebar, each month's games on one page
+with art, Steam store links and Reveal/Copy/Redeem buttons.
+
 Humble's own page stays reachable at `/home/library?newui=1`.
 
 ## Install

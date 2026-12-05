@@ -16,9 +16,15 @@
   const ACTIONS_KEY = "hck-actions";
   const PREFS_KEY = "hck-prefs";
 
+  const CHOICE_PATHS = ["/membership/home", "/membership"];
   const url = new URL(location.href);
-  const wantsClassic =
-    CLASSIC_PATHS.includes(url.pathname.replace(/\/$/, "")) && !url.searchParams.has(BYPASS_PARAM);
+  const viewFor = (u) => {
+    if (u.searchParams.has(BYPASS_PARAM)) return null;
+    const p = u.pathname.replace(/\/$/, "");
+    return CLASSIC_PATHS.includes(p) ? "keys" : CHOICE_PATHS.includes(p) ? "choice" : null;
+  };
+  const VIEW = viewFor(url);
+  const wantsClassic = !!VIEW;
 
   // On every other Humble page: make links to the library do a full load so
   // the classic view can take over (the new site navigates client-side).
@@ -30,7 +36,7 @@
         if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
         let u;
         try { u = new URL(a.href, location.href); } catch { return; }
-        if (u.origin === location.origin && CLASSIC_PATHS.includes(u.pathname.replace(/\/$/, "")) && !u.searchParams.has(BYPASS_PARAM)) {
+        if (u.origin === location.origin && viewFor(u)) {
           e.preventDefault();
           e.stopImmediatePropagation();
           location.href = u.href;
@@ -182,7 +188,7 @@
   }
 
   // ---------- UI ----------
-  document.title = "Your Keys | Humble Bundle (classic)";
+  document.title = VIEW === "choice" ? "Humble Choice | Humble Bundle (classic)" : "Your Keys | Humble Bundle (classic)";
   const style = document.createElement("style");
   style.textContent = `
     *{box-sizing:border-box}
@@ -233,22 +239,71 @@
     .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#26282e;color:#fff;padding:10px 16px;border-radius:4px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
     .toast.show{opacity:1}
     .artnote{background:#fff7e6;border:1px solid #f0d49b;color:#7a5200;border-radius:3px;padding:9px 12px;font-size:13px;margin:-6px 0 16px}
+    /* ---- Choice page ---- */
+    body.choice{background:#17191e;color:#e4e6ea}
+    body.choice a{color:#7cc3ff}
+    body.choice .topbar nav a{color:#c3c6cc} body.choice .topbar nav a.on{color:#fff} body.choice .topbar .right a{color:#9ca1aa}
+    .cwrap{display:flex;gap:28px;max-width:1500px;margin:26px auto;padding:0 20px;align-items:flex-start}
+    .months{width:230px;flex:none;background:#1f2229;border:1px solid #2c3038;border-radius:4px;padding:8px 0;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+    .months .yr{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#8a8f99;padding:10px 16px 4px}
+    .months a{display:flex;justify-content:space-between;align-items:center;padding:6px 16px;color:#cfd2d8;font-size:14px;text-decoration:none}
+    .months a:hover{background:#272b33;text-decoration:none}
+    .months a.on{background:#cb2e2e;color:#fff;font-weight:700}
+    .months .cnt{font-size:11px;background:#3a3f49;color:#fff;border-radius:9px;padding:1px 7px;font-weight:700}
+    .months a.on .cnt{background:rgba(0,0,0,.25)}
+    .cmain{flex:1;min-width:0}
+    body.choice h1{color:#fff;font-weight:700;font-size:30px}
+    body.choice .sub{color:#9aa0aa}
+    .cnav{display:flex;gap:10px;margin:-6px 0 18px}
+    .cnav a{font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+    .card{background:#22252c;border:1px solid #2e323b;border-radius:5px;overflow:hidden;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s}
+    .card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+    .card .art.big{width:100%;height:auto;aspect-ratio:460/215;border-radius:0;font-size:34px}
+    .card.done .art.big{filter:saturate(.35);opacity:.7}
+    .cbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+    .ctitle{font-weight:700;font-size:16px;color:#fff !important;line-height:1.3}
+    .cmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#9aa0aa}
+    .cmeta .plat{min-width:0;font-size:10px;padding:3px 6px}
+    .card .keycell{justify-content:flex-start;margin-top:auto;padding-top:6px}
+    .card .status{color:#9aa0aa}
+    .card .key{background:#15171b;border-color:#3a3f49;color:#fff}
+    .card .btn.light{background:#343842;color:#e4e6ea} .card .btn.light:hover{background:#3f4450}
+    .card .btn.reveal{background:#cb2e2e} .card .btn.reveal:hover{background:#b12525}
+    .card .links{font-size:12px;display:flex;gap:12px}
+    body.choice .loading,body.choice .empty{color:#9aa0aa}
+    body.choice .artnote{margin:0 0 16px}
     .counts{margin-left:auto;font-size:12px;color:#6e737c}
   `;
   document.head.appendChild(style);
 
-  document.body.innerHTML = `
+  const topbar = (active) => `
     <div class="topbar">
       <div class="brand">HUMBLE<span>·</span>KEYS</div>
       <nav>
-        <a class="on" href="/home/library">Keys</a>
+        <a class="${active === "keys" ? "on" : ""}" href="/home/library">Keys</a>
         <a href="/home/library?${BYPASS_PARAM}=1">Library (new)</a>
         <a href="/home/purchases">Purchases</a>
-        <a href="/membership/home">Choice</a>
+        <a class="${active === "choice" ? "on" : ""}" href="/membership/home">Choice</a>
         <a href="/store">Store</a>
       </nav>
-      <div class="right"><a href="/home/library?${BYPASS_PARAM}=1">Use Humble's new page</a></div>
+      <div class="right"><a href="${active === "choice" ? "/membership/home" : "/home/library"}?${BYPASS_PARAM}=1">Use Humble's new page</a></div>
+    </div>`;
+  if (VIEW === "choice") {
+    document.body.className = "choice";
+    document.body.innerHTML = topbar("choice") + `
+    <div class="cwrap">
+      <nav class="months" id="months"><div class="yr">Loading months…</div></nav>
+      <main class="cmain">
+        <h1 id="ctitle">Humble Choice</h1>
+        <div class="sub" id="summary">Loading your library…</div>
+        <div class="cnav" id="cnav"></div>
+        <div class="artnote" id="artnote" hidden></div>
+        <div id="list"><div class="loading">Fetching your games from Humble…<div class="bar"><i id="prog"></i></div></div></div>
+      </main>
     </div>
+    <div class="toast" id="toast"></div>`;
+  } else document.body.innerHTML = topbar("keys") + `
     <div class="wrap">
       <h1>Keys &amp; Entitlements</h1>
       <div class="sub" id="summary">Loading your library…</div>
@@ -282,10 +337,12 @@
     sort: $("#sort"), perPage: $("#perPage"), list: $("#list"), pager: $("#pager"), summary: $("#summary"),
     prog: $("#prog"), toast: $("#toast"), exportBtn: $("#export"),
   };
-  ui.hideRedeemed.checked = prefs.hideRedeemed;
-  ui.hideExpired.checked = prefs.hideExpired;
-  ui.sort.value = prefs.sort;
-  ui.perPage.value = String(prefs.perPage);
+  if (VIEW === "keys") {
+    ui.hideRedeemed.checked = prefs.hideRedeemed;
+    ui.hideExpired.checked = prefs.hideExpired;
+    ui.sort.value = prefs.sort;
+    ui.perPage.value = String(prefs.perPage);
+  }
   let page = 1;
 
   let toastTimer;
@@ -357,20 +414,34 @@
   const artWaiting = new Map(); // id -> title
   let artSeq = 0;
   const initials = (t) => t.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  function artCell(r, color) {
+  const headerUrl = (appid) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
+  const storeUrl = (title) => { const c = artCache.get(title); return c && c.appid ? "https://store.steampowered.com/app/" + c.appid + "/" : null; };
+  function artCell(r, color, big = false) {
     const bg = `background:linear-gradient(135deg, ${color}, #2c2e33)`;
     const c = artCache.get(r.title);
-    const img = c && c.img ? `<img class="ok" src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
+    const src = c && (big && c.appid ? headerUrl(c.appid) : c.img);
+    const img = src ? `<img class="ok" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"${big && c.img ? ` data-fallback="${esc(c.img)}"` : ""}>` : "";
     const wants = !c && !NO_ART_TYPES.has(r.type) ? ` data-art="${esc(r.title)}"` : "";
-    return `<div class="art" style="${bg}"${wants}>${img || esc(initials(r.title))}</div>`;
+    return `<div class="art${big ? " big" : ""}" style="${bg}"${wants}>${img || esc(initials(r.title))}</div>`;
   }
   function applyArt(el, result) {
     if (!result || !result.img) return;
+    const big = el.classList.contains("big") && result.appid;
     const im = new Image();
     im.alt = ""; im.referrerPolicy = "no-referrer";
     im.onload = () => { el.textContent = ""; el.appendChild(im); requestAnimationFrame(() => im.classList.add("ok")); };
-    im.src = result.img;
+    im.onerror = () => { if (big && im.src !== result.img) im.src = result.img; };
+    im.src = big ? headerUrl(result.appid) : result.img;
+    if (result.appid) {
+      const card = el.closest(".card");
+      if (card) card.querySelectorAll("a[data-store], a[data-main]").forEach((a) => { a.href = "https://store.steampowered.com/app/" + result.appid + "/"; a.target = "_blank"; a.rel = "noopener"; a.hidden = false; });
+    }
   }
+  // fall back to the small capsule if a big header image is missing
+  document.addEventListener("error", (e) => {
+    const im = e.target;
+    if (im && im.tagName === "IMG" && im.dataset && im.dataset.fallback && im.src !== im.dataset.fallback) im.src = im.dataset.fallback;
+  }, true);
   window.addEventListener("message", (e) => {
     if (e.source !== window || !e.data || e.data.hck !== "art-res") return;
     const title = artWaiting.get(e.data.id);
@@ -406,7 +477,73 @@
     }
   }, { rootMargin: "400px" });
 
+  // ---------- Choice view ----------
+  const CHOICE_RE = /^([A-Za-z]+)\s+(\d{4})\s+Humble\s+(Choice|Monthly)\b/i;
+  const monthSlug = (bundle) => { const m = bundle.match(CHOICE_RE); return m ? `${m[1].toLowerCase()}-${m[2]}` : null; };
+  function choiceMonths() {
+    const map = new Map();
+    for (const r of rows) {
+      const m = r.bundle.match(CHOICE_RE);
+      if (!m) continue;
+      const slug = `${m[1].toLowerCase()}-${m[2]}`;
+      if (!map.has(slug)) map.set(slug, { slug, name: r.bundle, label: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()}`, year: m[2], time: Date.parse(`1 ${m[1]} ${m[2]}`) || 0, rows: [] });
+      map.get(slug).rows.push(r);
+    }
+    return [...map.values()].sort((a, b) => b.time - a.time);
+  }
+  function renderChoice() {
+    const months = choiceMonths();
+    const nav = $("#months");
+    if (!months.length) {
+      nav.innerHTML = `<div class="yr">No Choice months</div>`;
+      ui.list.innerHTML = `<div class="empty">No Humble Choice games found in your library.</div>`;
+      ui.summary.textContent = "";
+      return;
+    }
+    const want = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    const idx = Math.max(0, months.findIndex((m) => m.slug === want));
+    const cur = months[idx];
+    let yr = "", html = "";
+    for (const m of months) {
+      if (m.year !== yr) { yr = m.year; html += `<div class="yr">${esc(yr)}</div>`; }
+      const open = m.rows.filter((r) => !isDone(r) && !isExpired(r)).length;
+      html += `<a href="#${esc(m.slug)}" class="${m === cur ? "on" : ""}">${esc(m.label)}${open ? `<span class="cnt" title="${open} unrevealed">${open}</span>` : ""}</a>`;
+    }
+    nav.innerHTML = html;
+    const onLink = nav.querySelector("a.on");
+    if (onLink && !renderChoice.scrolled) { onLink.scrollIntoView({ block: "center" }); renderChoice.scrolled = true; }
+
+    $("#ctitle").textContent = cur.name;
+    document.title = cur.name + " | Humble Bundle (classic)";
+    const open = cur.rows.filter((r) => !isDone(r) && !isExpired(r));
+    const expiries = open.map((r) => r.expiry).filter(Boolean).sort();
+    ui.summary.innerHTML = `${cur.rows.length} item${cur.rows.length === 1 ? "" : "s"} · <b>${open.length} unrevealed</b>` +
+      (expiries.length ? ` · redeem by ${esc(fmtDate(expiries[0]))}` : "");
+    const prev = months[idx + 1], next = months[idx - 1];
+    $("#cnav").innerHTML = (prev ? `<a href="#${esc(prev.slug)}">‹ ${esc(prev.label)} ${esc(prev.year)}</a>` : "") +
+      (next ? `<a href="#${esc(next.slug)}" style="margin-left:auto">${esc(next.label)} ${esc(next.year)} ›</a>` : "");
+
+    const sorted = cur.rows.slice().sort((a, b) => a.order - b.order);
+    ui.list.innerHTML = `<div class="grid">${sorted.map((r) => {
+      const [pname, pcolor] = platformOf(r.integ);
+      const detail = "/home/library/content/" + encodeURIComponent(r.itemId);
+      const st = storeUrl(r.title);
+      const main = st || detail;
+      return `<div class="card ${isDone(r) ? "done" : ""}">
+        <a href="${esc(main)}" ${st ? 'target="_blank" rel="noopener"' : ""} data-main>${artCell(r, pcolor, true)}</a>
+        <div class="cbody">
+          <a class="ctitle" href="${esc(main)}" ${st ? 'target="_blank" rel="noopener"' : ""} data-main>${esc(r.title)}</a>
+          <div class="cmeta"><span class="plat" style="background:${pcolor}">${esc(pname)}</span>${noteFor(r).replace(/<\/?div[^>]*>/g, "")}</div>
+          <div class="links"><a href="${detail}">Humble page</a><a data-store href="${esc(st || "#")}" target="_blank" rel="noopener" ${st ? "" : "hidden"}>Steam store ↗</a></div>
+          <div class="keycell">${actionCell(r)}</div>
+        </div></div>`;
+    }).join("")}</div>`;
+    ui.list.querySelectorAll(".art[data-art]").forEach((el) => artObserver.observe(el));
+  }
+  window.addEventListener("hashchange", () => { if (VIEW === "choice" && rows.length) { renderChoice(); window.scrollTo({ top: 0 }); } });
+
   function render() {
+    if (VIEW === "choice") return renderChoice();
     const list = filtered();
     const per = prefs.perPage || list.length || 1;
     const pages = Math.max(1, Math.ceil(list.length / per));
@@ -423,7 +560,7 @@
             <td>${artCell(r, pcolor)}</td>
             <td><span class="plat" style="background:${pcolor}">${esc(pname)}</span></td>
             <td><a class="gname" href="/home/library/content/${encodeURIComponent(r.itemId)}">${esc(r.title)}</a>
-                <div class="gbundle">${esc(r.bundle)}</div>${noteFor(r)}</td>
+                <div class="gbundle">${monthSlug(r.bundle) ? `<a href="/membership/home#${monthSlug(r.bundle)}" style="color:inherit">${esc(r.bundle)}</a>` : esc(r.bundle)}</div>${noteFor(r)}</td>
             <td><div class="keycell">${actionCell(r)}</div></td></tr>`;
         })
         .join("")}</tbody></table>`;
@@ -461,6 +598,7 @@
 
   // ---------- events ----------
   let qTimer;
+  if (VIEW === "keys") {
   ui.q.addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => { page = 1; render(); }, 120); });
   ui.hideRedeemed.addEventListener("change", () => { justRevealed.clear(); prefs.hideRedeemed = ui.hideRedeemed.checked; savePrefs(); page = 1; render(); });
   ui.hideExpired.addEventListener("change", () => { prefs.hideExpired = ui.hideExpired.checked; savePrefs(); page = 1; render(); });
@@ -474,6 +612,7 @@
     render();
     window.scrollTo({ top: 0 });
   });
+  }
 
   ui.list.addEventListener("click", async (e) => {
     const copy = e.target.closest("[data-copy]");
@@ -499,6 +638,7 @@
         if (r.accountName) row.account = r.accountName;
         row.redeemedAt = new Date().toISOString();
         justRevealed.add(row.keyId);
+        saveRows();
         render();
         toast(r.key ? "Key revealed" : r.orderStatus ? "Claim started — check Humble's page for status" : "Done");
       } else {
@@ -520,7 +660,7 @@
     }
   });
 
-  ui.exportBtn.addEventListener("click", () => {
+  if (ui.exportBtn) ui.exportBtn.addEventListener("click", () => {
     const keyed = rows.filter((r) => r.key);
     const cell = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
     const csv = ["Title,Bundle,Platform,Key,Revealed"].concat(
@@ -534,9 +674,22 @@
   });
 
   // ---------- load ----------
+  // Rows are cached for this browser tab for a few minutes so hopping between
+  // the Keys and Choice pages is instant. Reveals update the cache.
+  const ROWS_CACHE = "hck-rows-v1", ROWS_TTL = 5 * 60 * 1000;
+  function saveRows() { try { sessionStorage.setItem(ROWS_CACHE, JSON.stringify({ t: Date.now(), rows })); } catch {} }
   (async () => {
     const LIMIT = 500;
     try {
+      try {
+        const c = JSON.parse(sessionStorage.getItem(ROWS_CACHE) || "null");
+        if (c && Date.now() - c.t < ROWS_TTL && Array.isArray(c.rows) && c.rows.length) {
+          rows = c.rows;
+          if (VIEW === "keys") fillPlatforms();
+          render();
+          return;
+        }
+      } catch {}
       try {
         const s = await (await fetch("/api/auth/session-status", { credentials: "include" })).json();
         if (s && s.status && s.status !== "authenticated") throw new Error("signed-out");
@@ -560,7 +713,8 @@
       const seen = new Set();
       const items = pages.flat().filter((it) => it && !seen.has(it.id) && seen.add(it.id));
       rows = toRows(items);
-      fillPlatforms();
+      saveRows();
+      if (VIEW === "keys") fillPlatforms();
       render();
     } catch (err) {
       const signedOut = err.message === "signed-out";
