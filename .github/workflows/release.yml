@@ -1,0 +1,38 @@
+# Signs a new version with Mozilla (unlisted) and publishes it for auto-update.
+# Needs repo secrets AMO_JWT_ISSUER and AMO_JWT_SECRET
+# (create at https://addons.mozilla.org/developers/addon/api/key/).
+# Run it from the Actions tab after bumping "version" in manifest.json.
+name: Sign and publish
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        env:
+          ISS: ${{ secrets.AMO_JWT_ISSUER }}
+        run: |
+          if [ -z "$ISS" ]; then echo "::error::Add AMO_JWT_ISSUER and AMO_JWT_SECRET repo secrets first."; exit 1; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build
+        run: scripts/build.sh
+      - name: Sign with Mozilla (unlisted)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          mkdir -p /tmp/src && cd /tmp/src && unzip -q "$GITHUB_WORKSPACE"/dist/*.xpi
+          npx --yes web-ext@8 sign --channel unlisted --source-dir /tmp/src --artifacts-dir "$GITHUB_WORKSPACE/signed" --approval-timeout 900000
+      - name: Publish
+        run: |
+          python3 scripts/add_release.py "$(ls signed/*.xpi | head -1)"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add releases updates.json
+          git commit -m "Release $(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")"
+          git push

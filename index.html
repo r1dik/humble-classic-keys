@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Humble Classic Keys</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:60px auto;padding:0 20px;color:#2c2e33}
+a.btn{display:inline-block;background:#5fa33a;color:#fff;padding:10px 18px;border-radius:4px;text-decoration:none;font-weight:600}
+code{background:#f1f1f3;padding:2px 5px;border-radius:3px}</style></head>
+<body>
+<h1>Humble Classic Keys</h1>
+<p>Firefox extension that brings back an old-style keys page on humblebundle.com/home/library.</p>
+<p id="dl">Loading latest version…</p>
+<p>Installed copies update themselves automatically (about:addons → gear → Check for Updates to force it).</p>
+<script>
+fetch("updates.json").then(r=>r.json()).then(d=>{
+  const u=d.addons["humble-classic-keys@local"].updates; const l=u[u.length-1];
+  document.getElementById("dl").innerHTML = l ? `<a class="btn" href="${l.update_link}">Install v${l.version}</a>` : "No signed release yet.";
+});
+</script>
+</body></html>

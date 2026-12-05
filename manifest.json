@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Humble Classic Keys",
+  "version": "1.1.0",
+  "description": "Brings back the old-style Humble Bundle keys page: one long list with game art, hide-redeemed filter, working search, reveal/copy/redeem buttons.",
+  "icons": {
+    "48": "icons/icon48.png",
+    "96": "icons/icon96.png"
+  },
+  "host_permissions": [
+    "https://www.humblebundle.com/*",
+    "https://store.steampowered.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.humblebundle.com/*"
+      ],
+      "js": [
+        "classic.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.humblebundle.com/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "humble-classic-keys@local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      },
+      "update_url": "https://r1dik.github.io/humble-classic-keys/updates.json"
+    }
+  },
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  }
+}
