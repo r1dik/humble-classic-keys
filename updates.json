@@ -31,6 +31,16 @@
               "strict_min_version": "140.0"
             }
           }
+        },
+        {
+          "version": "1.2.0",
+          "update_link": "https://r1dik.github.io/humble-classic-keys/releases/humble-classic-keys-1.2.0.xpi",
+          "update_hash": "sha256:723472558f31eb8dc6386ef169eede6ccefa51c00a554d33b343372c3a86d83c",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "140.0"
+            }
+          }
         }
       ]
     }
